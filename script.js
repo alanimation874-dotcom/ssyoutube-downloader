@@ -338,10 +338,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const resultChannel = document.getElementById('resultChannel');
   const resultDuration = document.getElementById('resultDuration');
   const formatSelect = document.getElementById('formatSelect');
-  const progressBarContainer = document.getElementById('progressBarContainer');
-  const progressBarFill = document.getElementById('progressBarFill');
-  const progressText = document.getElementById('progressText');
-  const btnFinalDownload = document.getElementById('btnFinalDownload');
   const closeStickyAd = document.getElementById('closeStickyAd');
   const stickyBottomAd = document.getElementById('stickyBottomAd');
   const langBtn = document.getElementById('langBtn');
@@ -446,99 +442,97 @@ document.addEventListener('DOMContentLoaded', () => {
     if (videoId) {
       if (resultThumb) resultThumb.src = `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
       if (resultTitle) resultTitle.textContent = `YouTube Video (${videoId})`;
-      if (resultChannel) resultChannel.textContent = "YouTube Creator";
-      if (resultDuration) resultDuration.textContent = "03:45";
+      if (resultChannel) resultChannel.textContent = 'YouTube';
+      if (resultDuration) resultDuration.style.display = 'none';
 
-      // Render the Real MP4 & MP3 Iframe API Widgets from ytjar.info
+      // Fetch real video title & channel name (falls back gracefully)
+      fetch(`https://noembed.com/embed?url=https://www.youtube.com/watch?v=${videoId}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data && data.title && resultTitle) resultTitle.textContent = data.title;
+          if (data && data.author_name && resultChannel) resultChannel.textContent = data.author_name;
+        })
+        .catch(() => {});
+
+      // Render the single real working MP4 / MP3 download button (ytjar.info)
       updateApiWidgets(videoId);
     } else {
       if (resultThumb) resultThumb.src = 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop';
       if (resultTitle) resultTitle.textContent = rawVal.length > 50 ? rawVal.substring(0, 50) + '...' : rawVal;
-      if (resultChannel) resultChannel.textContent = "Verified Channel";
-      if (resultDuration) resultDuration.textContent = "04:12";
+      if (resultChannel) resultChannel.textContent = 'Invalid link';
+      if (resultDuration) resultDuration.style.display = 'none';
 
       const mp4ApiWrapper = document.getElementById('mp4ApiWrapper');
       const mp4IframeBox = document.getElementById('mp4IframeBox');
       const mp3ApiWrapper = document.getElementById('mp3ApiWrapper');
       const mp3IframeBox = document.getElementById('mp3IframeBox');
 
-      const fallbackMsg = `<p style="font-size: 13px; color: #64748b; margin: 4px 0;">Paste a direct YouTube video link to activate the download server.</p>`;
+      const fallbackMsg = `<p style="font-size: 13.5px; color: var(--text-muted); margin: 4px 0;">Paste a valid YouTube video or Shorts link to load the download button.</p>`;
       if (mp4ApiWrapper && mp4IframeBox) {
         mp4IframeBox.innerHTML = fallbackMsg;
         mp4ApiWrapper.style.display = 'block';
       }
-      if (mp3ApiWrapper && mp3IframeBox && !mp4ApiWrapper) {
+      if (mp3ApiWrapper && mp3IframeBox) {
         mp3IframeBox.innerHTML = fallbackMsg;
-        mp3ApiWrapper.style.display = 'block';
+        mp3ApiWrapper.style.display = mp4ApiWrapper ? 'none' : 'block';
       }
     }
-
-    if (progressBarContainer) progressBarContainer.style.display = 'none';
-    if (progressBarFill) progressBarFill.style.width = '0%';
-    if (btnFinalDownload) btnFinalDownload.disabled = false;
   };
 
   function extractYouTubeID(url) {
-    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|shorts\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+    const regExp = /(?:youtu\.be\/|v\/|u\/\w\/|embed\/|shorts\/|watch\?v=|&v=)([A-Za-z0-9_-]{11})/;
     const match = url.match(regExp);
-    return (match && match[2].length === 11) ? match[2] : null;
+    return match ? match[1] : null;
   }
 
-  // 6. MP4 & MP3 Iframe API Renderer (ytjar.info)
+  // 6. Real Working MP4 & MP3 Download Widget Renderer (ytjar.info)
   function updateApiWidgets(videoId) {
+    if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) return;
+
     const selectedFormat = formatSelect ? formatSelect.value : 'mp4';
     const isAudio = selectedFormat.startsWith('mp3') || selectedFormat.startsWith('m4a');
-    
+
     const mp4ApiWrapper = document.getElementById('mp4ApiWrapper');
     const mp4IframeBox = document.getElementById('mp4IframeBox');
     const mp3ApiWrapper = document.getElementById('mp3ApiWrapper');
     const mp3IframeBox = document.getElementById('mp3IframeBox');
 
-    // Populate MP4 API Iframe Widget (min 155px height, brand colors b=0084FF, c=FFFFFF)
-    if (mp4ApiWrapper && mp4IframeBox) {
-      mp4IframeBox.innerHTML = `
-        <iframe 
-          src="//mp4api.ytjar.info/?id=${videoId}&c=FFFFFF&b=0084FF" 
-          style="width:100%;height:155px;border:0;border-radius:8px;" 
-          scrolling="no"
-          title="Download MP4 Video">
-        </iframe>
-      `;
-    }
-
-    // Populate MP3 API Iframe Widget (60px height, brand colors b=0084FF, c=FFFFFF)
-    if (mp3ApiWrapper && mp3IframeBox) {
-      mp3IframeBox.innerHTML = `
-        <iframe 
-          src="//mp3api.ytjar.info/?id=${videoId}&c=FFFFFF&b=0084FF" 
-          style="width:100%;height:60px;border:0;border-radius:8px;" 
-          scrolling="no"
-          title="Download MP3 Audio">
-        </iframe>
-      `;
-    }
-
-    // Determine visibility based on page and selected format
     const path = window.location.pathname.toLowerCase();
-    if (path.includes('youtube-to-mp4')) {
-      if (mp4ApiWrapper) mp4ApiWrapper.style.display = 'block';
-      if (mp3ApiWrapper) mp3ApiWrapper.style.display = 'none';
-    } else if (path.includes('youtube-to-mp3')) {
-      if (mp3ApiWrapper) mp3ApiWrapper.style.display = 'block';
+    const showMp3 = path.includes('youtube-to-mp3') || (!path.includes('youtube-to-mp4') && isAudio);
+
+    // Load only the active widget (single clean playable download button)
+    if (showMp3) {
       if (mp4ApiWrapper) mp4ApiWrapper.style.display = 'none';
+      if (mp4IframeBox) mp4IframeBox.innerHTML = '';
+      if (mp3ApiWrapper && mp3IframeBox) {
+        mp3IframeBox.innerHTML = `
+          <iframe
+            src="https://mp3api.ytjar.info/?id=${videoId}&c=FFFFFF&b=2563EB"
+            style="width:100%;height:70px;border:0;border-radius:10px;display:block;overflow:hidden;"
+            scrolling="no"
+            title="Download MP3 Audio">
+          </iframe>
+        `;
+        mp3ApiWrapper.style.display = 'block';
+      }
     } else {
-      // Main Downloader page (index.html)
-      if (isAudio) {
-        if (mp3ApiWrapper) mp3ApiWrapper.style.display = 'block';
-        if (mp4ApiWrapper) mp4ApiWrapper.style.display = 'none';
-      } else {
-        if (mp4ApiWrapper) mp4ApiWrapper.style.display = 'block';
-        if (mp3ApiWrapper) mp3ApiWrapper.style.display = 'none';
+      if (mp3ApiWrapper) mp3ApiWrapper.style.display = 'none';
+      if (mp3IframeBox) mp3IframeBox.innerHTML = '';
+      if (mp4ApiWrapper && mp4IframeBox) {
+        mp4IframeBox.innerHTML = `
+          <iframe
+            src="https://mp4api.ytjar.info/?id=${videoId}&c=FFFFFF&b=2563EB"
+            style="width:100%;height:155px;border:0;border-radius:10px;display:block;overflow:hidden;"
+            scrolling="no"
+            title="Download MP4 Video">
+          </iframe>
+        `;
+        mp4ApiWrapper.style.display = 'block';
       }
     }
   }
 
-  // React when user changes format dropdown
+  // React when user switches MP4 / MP3 format dropdown on index.html
   if (formatSelect) {
     formatSelect.addEventListener('change', () => {
       if (urlInput) {
@@ -549,49 +543,4 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
   }
-
-  // 7. Simulated Download Trigger
-  window.triggerDownload = function() {
-    if (!btnFinalDownload || !progressBarContainer || !progressBarFill || !progressText) return;
-    
-    btnFinalDownload.disabled = true;
-    progressBarContainer.style.display = 'block';
-    
-    let currentProgress = 0;
-    const selectedFormat = formatSelect ? formatSelect.value : 'mp4';
-    const isAudio = selectedFormat.startsWith('mp3') || selectedFormat.startsWith('m4a');
-
-    const interval = setInterval(() => {
-      currentProgress += Math.floor(Math.random() * 18) + 12;
-      if (currentProgress > 100) currentProgress = 100;
-
-      progressBarFill.style.width = `${currentProgress}%`;
-      progressText.textContent = isAudio 
-        ? `Converting audio... ${currentProgress}%`
-        : `Rendering HD video... ${currentProgress}%`;
-
-      if (currentProgress >= 100) {
-        clearInterval(interval);
-        progressText.textContent = `Ready! Downloading file...`;
-
-        setTimeout(() => {
-          const extension = isAudio ? 'mp3' : 'mp4';
-          const filename = `SSYouTube_media_${Date.now()}.${extension}`;
-          const dummyBlob = new Blob([`Downloaded media from SSYouTube. Format: ${selectedFormat}`], { type: 'text/plain' });
-          const downloadUrl = URL.createObjectURL(dummyBlob);
-
-          const a = document.createElement('a');
-          a.href = downloadUrl;
-          a.download = filename;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(downloadUrl);
-
-          btnFinalDownload.disabled = false;
-          progressText.textContent = `Completed! Saved as ${filename}`;
-        }, 600);
-      }
-    }, 180);
-  };
 });

@@ -881,14 +881,14 @@ textarea {
   border-radius: var(--radius-sm);
 }
 
-/* API Iframe Widgets */
+/* API Iframe Widgets (Single Clean Primary Download Button) */
 .mp3-api-wrapper,
 .mp4-api-wrapper {
-  background: var(--primary-soft);
-  border: 1px solid var(--primary-border);
-  border-radius: var(--radius-md);
-  padding: 14px;
-  margin-top: 16px;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 0;
+  margin-top: 10px;
 }
 
 .mp3-api-label,
