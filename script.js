@@ -178,12 +178,19 @@ function triggerGoogleTranslate(langCode) {
 function applyTranslation(langCode, langName) {
   const dict = TRANSLATIONS[langCode] || TRANSLATIONS['en'];
 
-  // Update Navigation
+  // Update Navigation (Desktop & Mobile)
   const navLinks = document.querySelectorAll('.site-header .nav-links a');
   if (navLinks.length >= 3) {
     navLinks[0].textContent = dict.navDownloader;
     navLinks[1].textContent = dict.navMp4;
     navLinks[2].textContent = dict.navMp3;
+  }
+
+  const mobileNavLinks = document.querySelectorAll('.mobile-nav-links a');
+  if (mobileNavLinks.length >= 3) {
+    mobileNavLinks[0].textContent = dict.navDownloader;
+    mobileNavLinks[1].textContent = dict.navMp4;
+    mobileNavLinks[2].textContent = dict.navMp3;
   }
 
   // Update Input & Buttons
@@ -246,9 +253,81 @@ function applyTranslation(langCode, langName) {
   triggerGoogleTranslate(langCode);
 }
 
+// 3. Apply Saved Theme Before Paint (or on load)
+(function initThemeImmediate() {
+  const savedTheme = localStorage.getItem('ssyoutube_theme');
+  if (savedTheme === 'dark' || savedTheme === 'light') {
+    document.documentElement.setAttribute('data-theme', savedTheme);
+  }
+})();
+
 // Main DOM Content Initialization
 document.addEventListener('DOMContentLoaded', () => {
   initGoogleTranslate();
+
+  const siteHeader = document.querySelector('.site-header');
+  const themeToggle = document.getElementById('themeToggle');
+  const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+  const mobileDrawer = document.getElementById('mobileDrawer');
+
+  // 0a. Dark / Light Theme Toggle
+  if (themeToggle) {
+    themeToggle.addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('ssyoutube_theme', next);
+      themeToggle.setAttribute('aria-label', next === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+    });
+  }
+
+  // 0b. Mobile Menu Drawer Toggle
+  if (mobileMenuBtn && mobileDrawer) {
+    mobileMenuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = mobileDrawer.classList.toggle('open');
+      mobileMenuBtn.setAttribute('aria-expanded', isOpen);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!mobileDrawer.contains(e.target) && !mobileMenuBtn.contains(e.target)) {
+        mobileDrawer.classList.remove('open');
+        mobileMenuBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
+  // 0c. Sticky Header Scroll Shadow
+  if (siteHeader) {
+    window.addEventListener('scroll', () => {
+      siteHeader.classList.toggle('scrolled', window.scrollY > 10);
+    }, { passive: true });
+  }
+
+  // 0d. Interactive FAQ Accordion (first item expanded by default)
+  const faqCards = document.querySelectorAll('.faq-card');
+  faqCards.forEach((card, index) => {
+    const question = card.querySelector('.faq-question');
+    if (index === 0) card.classList.add('open');
+    if (question) {
+      question.setAttribute('role', 'button');
+      question.setAttribute('tabindex', '0');
+      question.setAttribute('aria-expanded', index === 0 ? 'true' : 'false');
+
+      const toggleFaq = () => {
+        const isOpen = card.classList.toggle('open');
+        question.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      };
+
+      question.addEventListener('click', toggleFaq);
+      question.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggleFaq();
+        }
+      });
+    }
+  });
 
   const urlInput = document.getElementById('urlInput');
   const btnClear = document.getElementById('btnClear');
@@ -305,7 +384,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // 2. Input Clear Button Behavior
   if (urlInput && btnClear) {
     urlInput.addEventListener('input', () => {
-      btnClear.style.display = urlInput.value.trim() ? 'block' : 'none';
+      btnClear.style.display = urlInput.value.trim() ? 'flex' : 'none';
     });
 
     btnClear.addEventListener('click', () => {
@@ -323,7 +402,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const text = await navigator.clipboard.readText();
           if (text) {
             urlInput.value = text.trim();
-            if (btnClear) btnClear.style.display = 'block';
+            if (btnClear) btnClear.style.display = 'flex';
             handleProcess();
           } else {
             alert('Clipboard is empty. Please copy a YouTube video URL first.');
@@ -344,7 +423,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (closeStickyAd && stickyBottomAd) {
     closeStickyAd.addEventListener('click', () => {
       stickyBottomAd.style.display = 'none';
-      document.body.style.paddingBottom = '0px';
+      document.body.classList.add('no-sticky-ad');
     });
   }
 
