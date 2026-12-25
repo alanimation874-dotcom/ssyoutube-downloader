@@ -44,7 +44,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 
   <!-- Schema.org JSON-LD Structured Data for Google Rich Snippets -->
   <script type="application/ld+json">
@@ -338,22 +338,27 @@
             <p class="result-channel">Channel: <strong id="resultChannel">Popular Creator</strong></p>
             
             <div class="format-options">
-              <label for="formatSelect">Select Format:</label>
+              <label for="formatSelect">Select Quality / Format:</label>
               <select id="formatSelect" class="format-select">
-                <option value="mp4" selected>MP4 Video (Playable Download)</option>
-                <option value="mp3">MP3 Audio (Playable Download)</option>
+                <option value="mp4:1080">MP4 - 1080p Full HD</option>
+                <option value="mp4:720" selected>MP4 - 720p HD</option>
+                <option value="mp4:480">MP4 - 480p SD</option>
+                <option value="mp4:360">MP4 - 360p</option>
+                <option value="mp3:320">MP3 - 320 kbps Audio</option>
+                <option value="mp3:256">MP3 - 256 kbps Audio</option>
+                <option value="mp3:192">MP3 - 192 kbps Audio</option>
+                <option value="mp3:128">MP3 - 128 kbps Audio</option>
               </select>
             </div>
 
-            <!-- Single Working MP4 Download Button (ytjar.info) -->
-            <div id="mp4ApiWrapper" class="mp4-api-wrapper" style="display: none;">
-              <div id="mp4IframeBox"></div>
+            <div class="result-actions">
+              <button type="button" class="btn btn-download" id="btnFinalDownload">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span id="btnFinalDownloadText">Download MP4</span>
+              </button>
             </div>
 
-            <!-- Single Working MP3 Download Button (ytjar.info) -->
-            <div id="mp3ApiWrapper" class="mp3-api-wrapper" style="display: none;">
-              <div id="mp3IframeBox"></div>
-            </div>
+            <div class="download-status" id="downloadStatus" style="display: none;" role="status" aria-live="polite"></div>
           </div>
         </div>
 
@@ -661,6 +666,6 @@
     </div>
   </footer>
 
-  <script src="script.js?v=3"></script>
+  <script src="script.js?v=4"></script>
 </body>
 </html>

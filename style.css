@@ -881,7 +881,32 @@ textarea {
   border-radius: var(--radius-sm);
 }
 
-/* API Iframe Widgets (Single Clean Primary Download Button) */
+/* Download Status Pill */
+.download-status {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--text-strong);
+}
+
+.download-status.is-success {
+  background: var(--accent-green-soft);
+  border-color: rgba(16, 185, 129, 0.35);
+  color: var(--accent-green);
+}
+
+.download-status.is-error {
+  background: var(--accent-red-soft);
+  border-color: rgba(239, 68, 68, 0.35);
+  color: var(--accent-red);
+}
+
+/* API Iframe Widgets (legacy fallback) */
 .mp3-api-wrapper,
 .mp4-api-wrapper {
   background: transparent;
