@@ -44,7 +44,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=9">
 
   <!-- Schema.org JSON-LD Structured Data for Google Rich Snippets -->
   <script type="application/ld+json">
@@ -175,7 +175,7 @@
   (function(){var t=localStorage.getItem('ssyoutube_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);})();
 </script>
 </head>
-<body>
+<body class="no-sticky-ad">
 
     <!-- Navigation Header -->
   <header class="site-header">
@@ -236,23 +236,6 @@
       </nav>
     </div>
   </header>
-
-  <!-- TOP LEADERBOARD AD BANNER (728x90 / Responsive) -->
-  <div class="ad-container ad-top-leaderboard" aria-label="Advertisement Banner">
-    <div class="ad-slot ad-728x90">
-      <span class="ad-badge">ADVERTISEMENT</span>
-      <script>
-        atOptions = {
-          'key' : 'b30415af124070c71df15176ad85602f',
-          'format' : 'iframe',
-          'height' : 90,
-          'width' : 728,
-          'params' : {}
-        };
-      </script>
-      <script src="https://www.highrevenueformat.com/b30415af124070c71df15176ad85602f/invoke.js"></script>
-    </div>
-  </div>
 
   <main class="main-content">
     
@@ -338,39 +321,30 @@
             <p class="result-channel">Channel: <strong id="resultChannel">Popular Creator</strong></p>
             
             <div class="format-options">
-              <label for="formatSelect">Select Quality / Format:</label>
+              <label for="formatSelect">Select Format:</label>
               <select id="formatSelect" class="format-select">
-                <option value="mp4:1080">MP4 - 1080p Full HD</option>
-                <option value="mp4:720" selected>MP4 - 720p HD</option>
-                <option value="mp4:480">MP4 - 480p SD</option>
-                <option value="mp4:360">MP4 - 360p</option>
-                <option value="mp3:320">MP3 - 320 kbps Audio</option>
-                <option value="mp3:256">MP3 - 256 kbps Audio</option>
-                <option value="mp3:192">MP3 - 192 kbps Audio</option>
-                <option value="mp3:128">MP3 - 128 kbps Audio</option>
+                <option value="mp4" selected>MP4 Video</option>
+                <option value="mp3">MP3 Audio</option>
               </select>
             </div>
 
-            <div class="result-actions">
-              <button type="button" class="btn btn-download" id="btnFinalDownload">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                <span id="btnFinalDownloadText">Download MP4</span>
-              </button>
+            <!-- Primary Free MP4 Download Widget (ytjar.info) -->
+            <div id="mp4ApiWrapper" class="mp4-api-wrapper" style="display: none;">
+              <div id="mp4IframeBox"></div>
+            </div>
+
+            <!-- Primary Free MP3 Download Widget (ytjar.info) -->
+            <div id="mp3ApiWrapper" class="mp3-api-wrapper" style="display: none;">
+              <div id="mp3IframeBox"></div>
             </div>
 
             <div class="download-status" id="downloadStatus" style="display: none;" role="status" aria-live="polite"></div>
-
-            <!-- Backup Server (shown ONLY when a video is country-blocked on primary server) -->
-            <div class="backup-server-wrapper" id="backupServerWrapper" style="display: none;">
-              <div class="backup-server-label">Backup Server (for region-locked videos):</div>
-              <div id="backupIframeBox"></div>
-            </div>
           </div>
         </div>
 
         <!-- RECTANGLE AD SLOT INSIDE RESULT (Highest CTR placement) -->
         <div class="ad-slot ad-result-slot">
-          <span class="ad-badge">ADVERTISEMENT</span>
+          <span class="ad-badge">Sponsored</span>
           <script>
             atOptions = {
               'key' : 'b30415af124070c71df15176ad85602f',
@@ -387,7 +361,7 @@
       <!-- AD BANNER BELOW CONVERTER (728x90 / 300x250) -->
       <div class="ad-container ad-below-converter">
         <div class="ad-slot ad-728x90">
-          <span class="ad-badge">ADVERTISEMENT</span>
+          <span class="ad-badge">Sponsored</span>
           <script>
             atOptions = {
               'key' : 'b30415af124070c71df15176ad85602f',
@@ -525,7 +499,7 @@
     <!-- MID-CONTENT IN-FEED AD BANNER -->
     <div class="ad-container ad-mid-content">
       <div class="ad-slot ad-728x90">
-        <span class="ad-badge">ADVERTISEMENT</span>
+        <span class="ad-badge">Sponsored</span>
         <script>
           atOptions = {
             'key' : 'b30415af124070c71df15176ad85602f',
@@ -622,26 +596,6 @@
     </section>
   </main>
 
-  <!-- STICKY BOTTOM AD BANNER (Dismissible) -->
-  <aside class="sticky-bottom-ad" id="stickyBottomAd">
-    <div class="sticky-ad-wrapper">
-      <button class="sticky-ad-close" id="closeStickyAd" aria-label="Close Ad">✕</button>
-      <span class="ad-badge">ADVERTISEMENT</span>
-      <div class="sticky-ad-content">
-        <script>
-          atOptions = {
-            'key' : 'b30415af124070c71df15176ad85602f',
-            'format' : 'iframe',
-            'height' : 90,
-            'width' : 728,
-            'params' : {}
-          };
-        </script>
-        <script src="https://www.highrevenueformat.com/b30415af124070c71df15176ad85602f/invoke.js"></script>
-      </div>
-    </div>
-  </aside>
-
     <!-- Site Footer -->
   <footer class="site-footer">
     <div class="footer-container">
@@ -672,6 +626,6 @@
     </div>
   </footer>
 
-  <script src="script.js?v=8"></script>
+  <script src="script.js?v=9"></script>
 </body>
 </html>

@@ -460,7 +460,7 @@ textarea {
 .ad-slot {
   position: relative;
   background: var(--bg-elevated);
-  border: 1px dashed var(--border-strong);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
@@ -469,25 +469,31 @@ textarea {
   overflow-x: auto;
   overflow-y: hidden;
   text-align: center;
-  padding: 20px 12px 12px;
+  padding: 18px 10px 10px;
+  box-shadow: var(--shadow-xs);
+}
+
+.ad-slot:empty {
+  display: none;
 }
 
 .ad-728x90 {
   width: 100%;
-  max-width: 760px;
-  min-height: 106px;
+  max-width: 748px;
+  min-height: 98px;
 }
 
 .ad-badge {
   position: absolute;
-  top: 5px;
+  top: 4px;
   left: 50%;
   transform: translateX(-50%);
   font-size: 9px;
   color: var(--text-faint);
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  font-weight: 700;
+  font-weight: 600;
+  opacity: 0.75;
   pointer-events: none;
 }
 
@@ -979,8 +985,8 @@ textarea {
 
 .ad-result-slot {
   width: 100%;
-  min-height: 116px;
-  margin-top: 22px;
+  min-height: 100px;
+  margin-top: 18px;
 }
 
 /* Intro Copy Card */

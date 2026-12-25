@@ -423,49 +423,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 5. Backend API Configuration (connected to Render deployment)
-  const IS_LOCAL = ['localhost', '127.0.0.1'].includes(window.location.hostname);
-  const DEFAULT_PROD_API = 'https://ssyoutube-api-g700.onrender.com';
-  const API_BASE = (window.SSYOUTUBE_API_URL || (IS_LOCAL ? 'http://localhost:8000' : DEFAULT_PROD_API)).replace(/\/+$/, '');
-
-  const btnFinalDownload = document.getElementById('btnFinalDownload');
-  const btnFinalDownloadText = document.getElementById('btnFinalDownloadText');
+  // 5. Free Unlimited Downloader Engine (ytjar.info) — Zero server/API cost
   const downloadStatus = document.getElementById('downloadStatus');
-  const backupServerWrapper = document.getElementById('backupServerWrapper');
-  const backupIframeBox = document.getElementById('backupIframeBox');
   let activeVideoId = null;
-  let lastInfoError = '';
-  let isGeoBlocked = false;
-
-  function hideBackupServer() {
-    isGeoBlocked = false;
-    if (backupServerWrapper) backupServerWrapper.style.display = 'none';
-    if (backupIframeBox) backupIframeBox.innerHTML = '';
-  }
-
-  function showBackupServer(videoId) {
-    if (!videoId || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) return;
-    if (!backupServerWrapper || !backupIframeBox) return;
-    isGeoBlocked = true;
-
-    const path = window.location.pathname.toLowerCase();
-    const isMp3 = path.includes('youtube-to-mp3') || (!path.includes('youtube-to-mp4') && formatSelect && formatSelect.value.startsWith('mp3:'));
-
-    const src = isMp3
-      ? `https://mp3api.ytjar.info/?id=${videoId}&c=FFFFFF&b=2563EB`
-      : `https://mp4api.ytjar.info/?id=${videoId}&c=FFFFFF&b=2563EB`;
-    const height = isMp3 ? 70 : 155;
-
-    backupIframeBox.innerHTML = `
-      <iframe
-        src="${src}"
-        style="width:100%;height:${height}px;border:0;border-radius:10px;display:block;overflow:hidden;"
-        scrolling="no"
-        title="Backup ${isMp3 ? 'MP3' : 'MP4'} Download Server">
-      </iframe>
-    `;
-    backupServerWrapper.style.display = 'block';
-  }
 
   function setStatus(message, kind = 'info') {
     if (!downloadStatus) return;
@@ -480,56 +440,55 @@ document.addEventListener('DOMContentLoaded', () => {
     downloadStatus.style.display = 'block';
   }
 
-  function updateDownloadButtonLabel() {
-    if (!btnFinalDownloadText || !formatSelect) return;
-    const isMp3 = formatSelect.value.startsWith('mp3:');
-    btnFinalDownloadText.textContent = isMp3 ? 'Download MP3' : 'Download MP4';
+  function extractYouTubeID(url) {
+    const regExp = /(?:youtu\.be\/|v\/|u\/\w\/|embed\/|shorts\/|watch\?v=|&v=)([A-Za-z0-9_-]{11})/;
+    const match = url.match(regExp);
+    return match ? match[1] : null;
   }
 
-  function populateFormatOptions(mp4Qualities, mp3Bitrates) {
-    if (!formatSelect) return;
+  function renderDownloadWidget(videoId) {
+    if (!videoId || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) return;
+
+    const mp4ApiWrapper = document.getElementById('mp4ApiWrapper');
+    const mp4IframeBox = document.getElementById('mp4IframeBox');
+    const mp3ApiWrapper = document.getElementById('mp3ApiWrapper');
+    const mp3IframeBox = document.getElementById('mp3IframeBox');
+
     const path = window.location.pathname.toLowerCase();
-    const isMp4Page = path.includes('youtube-to-mp4');
-    const isMp3Page = path.includes('youtube-to-mp3');
+    const selectedFormat = formatSelect ? formatSelect.value : 'mp4';
+    const showMp3 = path.includes('youtube-to-mp3') || (!path.includes('youtube-to-mp4') && selectedFormat.startsWith('mp3'));
 
-    const mp4Labels = {
-      2160: 'MP4 - 4K UHD (2160p)',
-      1440: 'MP4 - 2K QHD (1440p)',
-      1080: 'MP4 - 1080p Full HD',
-      720: 'MP4 - 720p HD',
-      480: 'MP4 - 480p SD',
-      360: 'MP4 - 360p',
-    };
-    const mp3Labels = {
-      320: 'MP3 - 320 kbps Studio Quality',
-      256: 'MP3 - 256 kbps High Quality',
-      192: 'MP3 - 192 kbps Standard Quality',
-      128: 'MP3 - 128 kbps Compact',
-    };
-
-    const options = [];
-    if (!isMp3Page) {
-      (mp4Qualities || [1080, 720, 480, 360]).forEach((q) => {
-        options.push(`<option value="mp4:${q}">${mp4Labels[q] || `MP4 - ${q}p`}</option>`);
-      });
+    if (showMp3) {
+      if (mp4ApiWrapper) mp4ApiWrapper.style.display = 'none';
+      if (mp4IframeBox) mp4IframeBox.innerHTML = '';
+      if (mp3ApiWrapper && mp3IframeBox) {
+        mp3IframeBox.innerHTML = `
+          <iframe
+            src="https://mp3api.ytjar.info/?id=${videoId}&c=FFFFFF&b=2563EB"
+            style="width:100%;height:70px;border:0;border-radius:10px;display:block;overflow:hidden;"
+            scrolling="no"
+            title="Download MP3 Audio">
+          </iframe>
+        `;
+        mp3ApiWrapper.style.display = 'block';
+      }
+    } else {
+      if (mp3ApiWrapper) mp3ApiWrapper.style.display = 'none';
+      if (mp3IframeBox) mp3IframeBox.innerHTML = '';
+      if (mp4ApiWrapper && mp4IframeBox) {
+        mp4IframeBox.innerHTML = `
+          <iframe
+            src="https://mp4api.ytjar.info/?id=${videoId}&c=FFFFFF&b=2563EB"
+            style="width:100%;height:155px;border:0;border-radius:10px;display:block;overflow:hidden;"
+            scrolling="no"
+            title="Download MP4 Video">
+          </iframe>
+        `;
+        mp4ApiWrapper.style.display = 'block';
+      }
     }
-    if (!isMp4Page) {
-      (mp3Bitrates || [320, 256, 192, 128]).forEach((b) => {
-        options.push(`<option value="mp3:${b}">${mp3Labels[b] || `MP3 - ${b} kbps`}</option>`);
-      });
-    }
-
-    formatSelect.innerHTML = options.join('');
-    // Default to 720p (or highest available MP4) on video pages, 320 kbps on MP3 page
-    if (isMp3Page) {
-      formatSelect.value = `mp3:${(mp3Bitrates && mp3Bitrates[0]) || 320}`;
-    } else if (formatSelect.querySelector('option[value="mp4:720"]')) {
-      formatSelect.value = 'mp4:720';
-    }
-    updateDownloadButtonLabel();
   }
 
-  // 6. YouTube URL Parsing & Real Metadata Loading
   window.handleProcess = function() {
     if (!urlInput) return;
     const rawVal = urlInput.value.trim();
@@ -540,8 +499,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const videoId = extractYouTubeID(rawVal);
     activeVideoId = videoId;
-    lastInfoError = '';
-    hideBackupServer();
     setStatus('');
 
     if (resultCard) {
@@ -554,20 +511,16 @@ document.addEventListener('DOMContentLoaded', () => {
       if (resultTitle) resultTitle.textContent = rawVal.length > 50 ? rawVal.substring(0, 50) + '...' : rawVal;
       if (resultChannel) resultChannel.textContent = 'Invalid link';
       if (resultDuration) resultDuration.style.display = 'none';
-      if (btnFinalDownload) btnFinalDownload.disabled = true;
-      setStatus('Please paste a valid YouTube video or Shorts URL.', 'error');
+      setStatus('Please paste a valid YouTube video or Shorts link.', 'error');
       return;
     }
 
-    if (btnFinalDownload) btnFinalDownload.disabled = false;
     if (resultThumb) resultThumb.src = `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
     if (resultTitle) resultTitle.textContent = `YouTube Video (${videoId})`;
-    if (resultChannel) resultChannel.textContent = 'Loading...';
+    if (resultChannel) resultChannel.textContent = 'YouTube';
     if (resultDuration) resultDuration.style.display = 'none';
 
     const watchUrl = `https://www.youtube.com/watch?v=${videoId}`;
-
-    // Always try fast public oEmbed for instant title & channel display
     fetch(`https://noembed.com/embed?url=${encodeURIComponent(watchUrl)}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -577,115 +530,13 @@ document.addEventListener('DOMContentLoaded', () => {
       })
       .catch(() => {});
 
-    // If backend API is configured, fetch real duration & exact available qualities
-    if (API_BASE) {
-      fetch(`${API_BASE}/api/info?url=${encodeURIComponent(watchUrl)}`)
-        .then(async (res) => {
-          const data = await res.json().catch(() => null);
-          if (!res.ok) {
-            const detail = (data && data.detail) ? String(data.detail) : 'This video could not be processed.';
-            if (activeVideoId !== videoId) return;
-            lastInfoError = detail;
-            const isServerBlock = /not made this video available in your country|geo|content isn['’]t available|sign in to confirm|bot/i.test(detail);
-            if (isServerBlock) {
-              setStatus('This video is restricted on the primary USA server. Use the Backup Server below to download it.', 'error');
-              showBackupServer(videoId);
-            } else {
-              setStatus(detail, 'error');
-            }
-            if (btnFinalDownload) btnFinalDownload.disabled = true;
-            return;
-          }
-          if (!data || activeVideoId !== videoId) return;
-          if (data.title && resultTitle) resultTitle.textContent = data.title;
-          if (data.channel && resultChannel) resultChannel.textContent = data.channel;
-          if (data.thumbnail && resultThumb) resultThumb.src = data.thumbnail;
-          if (data.duration && resultDuration) {
-            resultDuration.textContent = data.duration;
-            resultDuration.style.display = 'block';
-          }
-          populateFormatOptions(data.mp4_qualities, data.mp3_bitrates);
-        })
-        .catch(() => {});
-    }
+    renderDownloadWidget(videoId);
   };
 
-  function extractYouTubeID(url) {
-    const regExp = /(?:youtu\.be\/|v\/|u\/\w\/|embed\/|shorts\/|watch\?v=|&v=)([A-Za-z0-9_-]{11})/;
-    const match = url.match(regExp);
-    return match ? match[1] : null;
-  }
-
-  // Update button label when user switches MP4 / MP3 quality
   if (formatSelect) {
     formatSelect.addEventListener('change', () => {
-      updateDownloadButtonLabel();
-      if (isGeoBlocked && activeVideoId) {
-        showBackupServer(activeVideoId);
-      }
-    });
-    updateDownloadButtonLabel();
-  }
-
-  // 7. One-Click Direct Playable Download (NO popups, NO second click)
-  if (btnFinalDownload) {
-    btnFinalDownload.addEventListener('click', async () => {
-      if (!activeVideoId || !/^[A-Za-z0-9_-]{11}$/.test(activeVideoId)) {
-        setStatus('Please paste a valid YouTube link first.', 'error');
-        return;
-      }
-
-      if (!API_BASE) {
-        setStatus(
-          'Backend API URL is not connected yet. Deploy the backend/ folder (Render, Railway, or VPS) and set window.SSYOUTUBE_API_URL in script.js to enable 1-click playable MP4/MP3 downloads with no popups.',
-          'error'
-        );
-        return;
-      }
-
-      if (lastInfoError) {
-        setStatus(lastInfoError, 'error');
-        return;
-      }
-
-      const [mediaType = 'mp4', quality = '720'] = (formatSelect ? formatSelect.value : 'mp4:720').split(':');
-      const watchUrl = `https://www.youtube.com/watch?v=${activeVideoId}`;
-      const downloadUrl = `${API_BASE}/api/download?url=${encodeURIComponent(watchUrl)}&type=${encodeURIComponent(mediaType)}&quality=${encodeURIComponent(quality)}`;
-
-      btnFinalDownload.disabled = true;
-      setStatus(`Preparing playable ${mediaType.toUpperCase()} (${mediaType === 'mp3' ? quality + ' kbps' : quality + 'p'}) — download will start automatically...`);
-
-      try {
-        // Verify video is accessible before navigating to /api/download (prevents raw JSON page)
-        const infoRes = await fetch(`${API_BASE}/api/info?url=${encodeURIComponent(watchUrl)}`);
-        if (!infoRes.ok) {
-          const errData = await infoRes.json().catch(() => null);
-          const detail = (errData && errData.detail) ? String(errData.detail) : 'Video unavailable on server.';
-          if (/not made this video available in your country|geo|content isn['’]t available|sign in to confirm|bot/i.test(detail)) {
-            showBackupServer(activeVideoId);
-            throw new Error('This video is restricted on the primary USA server. Use the Backup Server below to download it.');
-          }
-          throw new Error(detail);
-        }
-
-        // Single-click direct file download (same tab, zero popups)
-        const a = document.createElement('a');
-        a.href = downloadUrl;
-        a.style.display = 'none';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-
-        setStatus(`Download started! Your playable ${mediaType.toUpperCase()} file is saving to Downloads.`, 'success');
-      } catch (err) {
-        setStatus(
-          err && err.message ? err.message : 'Download server is offline or unreachable.',
-          'error'
-        );
-      } finally {
-        setTimeout(() => {
-          btnFinalDownload.disabled = false;
-        }, 2500);
+      if (activeVideoId) {
+        renderDownloadWidget(activeVideoId);
       }
     });
   }
