@@ -432,6 +432,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnFinalDownloadText = document.getElementById('btnFinalDownloadText');
   const downloadStatus = document.getElementById('downloadStatus');
   let activeVideoId = null;
+  let lastInfoError = '';
 
   function setStatus(message, kind = 'info') {
     if (!downloadStatus) return;
@@ -506,6 +507,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const videoId = extractYouTubeID(rawVal);
     activeVideoId = videoId;
+    lastInfoError = '';
     setStatus('');
 
     if (resultCard) {
@@ -544,8 +546,20 @@ document.addEventListener('DOMContentLoaded', () => {
     // If backend API is configured, fetch real duration & exact available qualities
     if (API_BASE) {
       fetch(`${API_BASE}/api/info?url=${encodeURIComponent(watchUrl)}`)
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => {
+        .then(async (res) => {
+          const data = await res.json().catch(() => null);
+          if (!res.ok) {
+            const detail = (data && data.detail) ? String(data.detail) : 'This video could not be processed.';
+            if (activeVideoId !== videoId) return;
+            lastInfoError = detail;
+            if (/not made this video available in your country/i.test(detail)) {
+              setStatus('This video is geo-blocked by the uploader in the server country (USA). Try a worldwide video.', 'error');
+            } else {
+              setStatus(detail, 'error');
+            }
+            if (btnFinalDownload) btnFinalDownload.disabled = true;
+            return;
+          }
           if (!data || activeVideoId !== videoId) return;
           if (data.title && resultTitle) resultTitle.textContent = data.title;
           if (data.channel && resultChannel) resultChannel.textContent = data.channel;
@@ -588,6 +602,11 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
+      if (lastInfoError) {
+        setStatus(lastInfoError, 'error');
+        return;
+      }
+
       const [mediaType = 'mp4', quality = '720'] = (formatSelect ? formatSelect.value : 'mp4:720').split(':');
       const watchUrl = `https://www.youtube.com/watch?v=${activeVideoId}`;
       const downloadUrl = `${API_BASE}/api/download?url=${encodeURIComponent(watchUrl)}&type=${encodeURIComponent(mediaType)}&quality=${encodeURIComponent(quality)}`;
@@ -596,9 +615,16 @@ document.addEventListener('DOMContentLoaded', () => {
       setStatus(`Preparing playable ${mediaType.toUpperCase()} (${mediaType === 'mp3' ? quality + ' kbps' : quality + 'p'}) — download will start automatically...`);
 
       try {
-        // Quick reachability check so we show a clear error instead of navigating to a dead page
-        const check = await fetch(`${API_BASE}/api/health`, { method: 'GET' });
-        if (!check.ok) throw new Error('Backend server is unreachable');
+        // Verify video is accessible before navigating to /api/download (prevents raw JSON page)
+        const infoRes = await fetch(`${API_BASE}/api/info?url=${encodeURIComponent(watchUrl)}`);
+        if (!infoRes.ok) {
+          const errData = await infoRes.json().catch(() => null);
+          const detail = (errData && errData.detail) ? String(errData.detail) : 'Video unavailable on server.';
+          if (/not made this video available in your country/i.test(detail)) {
+            throw new Error('This video is geo-blocked by the uploader in the server country (USA). Try a worldwide video.');
+          }
+          throw new Error(detail);
+        }
 
         // Single-click direct file download (same tab, zero popups)
         const a = document.createElement('a');
@@ -611,7 +637,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setStatus(`Download started! Your playable ${mediaType.toUpperCase()} file is saving to Downloads.`, 'success');
       } catch (err) {
         setStatus(
-          'Download server is offline or unreachable. Start backend/server.py or check your deployed API URL.',
+          err && err.message ? err.message : 'Download server is offline or unreachable.',
           'error'
         );
       } finally {
