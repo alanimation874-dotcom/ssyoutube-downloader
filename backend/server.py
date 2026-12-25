@@ -25,6 +25,15 @@ YOUTUBE_URL_RE = re.compile(
     r"^(https?://)?(www\.|m\.)?(youtube\.com|youtu\.be)/.+$", re.IGNORECASE
 )
 
+# Optional proxy URL (e.g. India HTTP/SOCKS5 proxy) set via environment variable on Render/VPS
+YTDLP_PROXY = os.getenv("YTDLP_PROXY", "").strip()
+
+
+def apply_proxy(opts: dict) -> dict:
+    if YTDLP_PROXY:
+        opts["proxy"] = YTDLP_PROXY
+    return opts
+
 
 def validate_youtube_url(url: str) -> str:
     cleaned = url.strip()
@@ -58,12 +67,12 @@ def health():
 @app.get("/api/info")
 def get_video_info(url: str = Query(..., description="YouTube video or Shorts URL")):
     yt_url = validate_youtube_url(url)
-    ydl_opts = {
+    ydl_opts = apply_proxy({
         "quiet": True,
         "no_warnings": True,
         "skip_download": True,
         "noplaylist": True,
-    }
+    })
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(yt_url, download=False)
@@ -109,7 +118,7 @@ def download_media(
 
     if media_type == "mp3":
         bitrate = str(quality if quality in (128, 192, 256, 320) else 320)
-        ydl_opts = {
+        ydl_opts = apply_proxy({
             "quiet": True,
             "no_warnings": True,
             "noplaylist": True,
@@ -122,7 +131,7 @@ def download_media(
                     "preferredquality": bitrate,
                 }
             ],
-        }
+        })
         mime_type = "audio/mpeg"
         ext = "mp3"
     else:
@@ -133,7 +142,7 @@ def download_media(
             f"bestvideo[height<={height}]+bestaudio/"
             f"best[height<={height}][ext=mp4]/best[height<={height}]/best"
         )
-        ydl_opts = {
+        ydl_opts = apply_proxy({
             "quiet": True,
             "no_warnings": True,
             "noplaylist": True,
@@ -146,7 +155,7 @@ def download_media(
                     "preferedformat": "mp4",
                 }
             ],
-        }
+        })
         mime_type = "video/mp4"
         ext = "mp4"
 

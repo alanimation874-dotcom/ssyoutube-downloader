@@ -431,8 +431,41 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnFinalDownload = document.getElementById('btnFinalDownload');
   const btnFinalDownloadText = document.getElementById('btnFinalDownloadText');
   const downloadStatus = document.getElementById('downloadStatus');
+  const backupServerWrapper = document.getElementById('backupServerWrapper');
+  const backupIframeBox = document.getElementById('backupIframeBox');
   let activeVideoId = null;
   let lastInfoError = '';
+  let isGeoBlocked = false;
+
+  function hideBackupServer() {
+    isGeoBlocked = false;
+    if (backupServerWrapper) backupServerWrapper.style.display = 'none';
+    if (backupIframeBox) backupIframeBox.innerHTML = '';
+  }
+
+  function showBackupServer(videoId) {
+    if (!videoId || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) return;
+    if (!backupServerWrapper || !backupIframeBox) return;
+    isGeoBlocked = true;
+
+    const path = window.location.pathname.toLowerCase();
+    const isMp3 = path.includes('youtube-to-mp3') || (!path.includes('youtube-to-mp4') && formatSelect && formatSelect.value.startsWith('mp3:'));
+
+    const src = isMp3
+      ? `https://mp3api.ytjar.info/?id=${videoId}&c=FFFFFF&b=2563EB`
+      : `https://mp4api.ytjar.info/?id=${videoId}&c=FFFFFF&b=2563EB`;
+    const height = isMp3 ? 70 : 155;
+
+    backupIframeBox.innerHTML = `
+      <iframe
+        src="${src}"
+        style="width:100%;height:${height}px;border:0;border-radius:10px;display:block;overflow:hidden;"
+        scrolling="no"
+        title="Backup ${isMp3 ? 'MP3' : 'MP4'} Download Server">
+      </iframe>
+    `;
+    backupServerWrapper.style.display = 'block';
+  }
 
   function setStatus(message, kind = 'info') {
     if (!downloadStatus) return;
@@ -508,6 +541,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const videoId = extractYouTubeID(rawVal);
     activeVideoId = videoId;
     lastInfoError = '';
+    hideBackupServer();
     setStatus('');
 
     if (resultCard) {
@@ -552,8 +586,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const detail = (data && data.detail) ? String(data.detail) : 'This video could not be processed.';
             if (activeVideoId !== videoId) return;
             lastInfoError = detail;
-            if (/not made this video available in your country/i.test(detail)) {
-              setStatus('This video is geo-blocked by the uploader in the server country (USA). Try a worldwide video.', 'error');
+            if (/not made this video available in your country|geo/i.test(detail)) {
+              setStatus('This video is country-blocked on the primary USA server. Use the Backup Server below to download it.', 'error');
+              showBackupServer(videoId);
             } else {
               setStatus(detail, 'error');
             }
@@ -582,7 +617,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Update button label when user switches MP4 / MP3 quality
   if (formatSelect) {
-    formatSelect.addEventListener('change', updateDownloadButtonLabel);
+    formatSelect.addEventListener('change', () => {
+      updateDownloadButtonLabel();
+      if (isGeoBlocked && activeVideoId) {
+        showBackupServer(activeVideoId);
+      }
+    });
     updateDownloadButtonLabel();
   }
 
@@ -620,8 +660,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!infoRes.ok) {
           const errData = await infoRes.json().catch(() => null);
           const detail = (errData && errData.detail) ? String(errData.detail) : 'Video unavailable on server.';
-          if (/not made this video available in your country/i.test(detail)) {
-            throw new Error('This video is geo-blocked by the uploader in the server country (USA). Try a worldwide video.');
+          if (/not made this video available in your country|geo/i.test(detail)) {
+            showBackupServer(activeVideoId);
+            throw new Error('This video is country-blocked on the primary USA server. Use the Backup Server below to download it.');
           }
           throw new Error(detail);
         }

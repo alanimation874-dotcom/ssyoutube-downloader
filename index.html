@@ -44,7 +44,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 
   <!-- Schema.org JSON-LD Structured Data for Google Rich Snippets -->
   <script type="application/ld+json">
@@ -359,6 +359,12 @@
             </div>
 
             <div class="download-status" id="downloadStatus" style="display: none;" role="status" aria-live="polite"></div>
+
+            <!-- Backup Server (shown ONLY when a video is country-blocked on primary server) -->
+            <div class="backup-server-wrapper" id="backupServerWrapper" style="display: none;">
+              <div class="backup-server-label">Backup Server (for region-locked videos):</div>
+              <div id="backupIframeBox"></div>
+            </div>
           </div>
         </div>
 
@@ -666,6 +672,6 @@
     </div>
   </footer>
 
-  <script src="script.js?v=6"></script>
+  <script src="script.js?v=7"></script>
 </body>
 </html>
