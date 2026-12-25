@@ -586,8 +586,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const detail = (data && data.detail) ? String(data.detail) : 'This video could not be processed.';
             if (activeVideoId !== videoId) return;
             lastInfoError = detail;
-            if (/not made this video available in your country|geo/i.test(detail)) {
-              setStatus('This video is country-blocked on the primary USA server. Use the Backup Server below to download it.', 'error');
+            const isServerBlock = /not made this video available in your country|geo|content isn['’]t available|sign in to confirm|bot/i.test(detail);
+            if (isServerBlock) {
+              setStatus('This video is restricted on the primary USA server. Use the Backup Server below to download it.', 'error');
               showBackupServer(videoId);
             } else {
               setStatus(detail, 'error');
@@ -660,9 +661,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!infoRes.ok) {
           const errData = await infoRes.json().catch(() => null);
           const detail = (errData && errData.detail) ? String(errData.detail) : 'Video unavailable on server.';
-          if (/not made this video available in your country|geo/i.test(detail)) {
+          if (/not made this video available in your country|geo|content isn['’]t available|sign in to confirm|bot/i.test(detail)) {
             showBackupServer(activeVideoId);
-            throw new Error('This video is country-blocked on the primary USA server. Use the Backup Server below to download it.');
+            throw new Error('This video is restricted on the primary USA server. Use the Backup Server below to download it.');
           }
           throw new Error(detail);
         }

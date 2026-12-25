@@ -35,6 +35,34 @@ def apply_proxy(opts: dict) -> dict:
     return opts
 
 
+# YouTube often blocks datacenter IPs on the default 'web' client; try alternate clients.
+CLIENT_FALLBACKS = [
+    {"player_client": ["android_vr"]},
+    {"player_client": ["ios", "android"]},
+    {"player_client": ["tv", "mweb"]},
+    None,
+]
+
+
+def extract_with_fallbacks(yt_url: str, base_opts: dict, download: bool):
+    last_exc = None
+    for yt_args in CLIENT_FALLBACKS:
+        opts = dict(base_opts)
+        opts["geo_bypass"] = True
+        if yt_args:
+            opts["extractor_args"] = {"youtube": yt_args}
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                return ydl.extract_info(yt_url, download=download)
+        except Exception as exc:
+            last_exc = exc
+            msg = str(exc)
+            # Country blocks won't be solved by switching player client on the same IP
+            if "not made this video available in your country" in msg.lower():
+                raise exc
+    raise last_exc
+
+
 def validate_youtube_url(url: str) -> str:
     cleaned = url.strip()
     if not cleaned or not YOUTUBE_URL_RE.match(cleaned):
@@ -74,8 +102,7 @@ def get_video_info(url: str = Query(..., description="YouTube video or Shorts UR
         "noplaylist": True,
     })
     try:
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(yt_url, download=False)
+        info = extract_with_fallbacks(yt_url, ydl_opts, download=False)
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Could not fetch video info: {exc}")
 
@@ -160,8 +187,7 @@ def download_media(
         ext = "mp4"
 
     try:
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(yt_url, download=True)
+        info = extract_with_fallbacks(yt_url, ydl_opts, download=True)
     except Exception as exc:
         shutil.rmtree(tmp_dir, ignore_errors=True)
         raise HTTPException(status_code=500, detail=f"Download failed: {exc}")
