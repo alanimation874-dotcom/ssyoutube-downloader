@@ -423,9 +423,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 5. Backend API Configuration (set window.SSYOUTUBE_API_URL after deploying backend/)
+  // 5. Backend API Configuration (connected to Render deployment)
   const IS_LOCAL = ['localhost', '127.0.0.1'].includes(window.location.hostname);
-  const API_BASE = (window.SSYOUTUBE_API_URL || (IS_LOCAL ? 'http://localhost:8000' : '')).replace(/\/+$/, '');
+  const DEFAULT_PROD_API = 'https://ssyoutube-api-g700.onrender.com';
+  const API_BASE = (window.SSYOUTUBE_API_URL || (IS_LOCAL ? 'http://localhost:8000' : DEFAULT_PROD_API)).replace(/\/+$/, '');
 
   const btnFinalDownload = document.getElementById('btnFinalDownload');
   const btnFinalDownloadText = document.getElementById('btnFinalDownloadText');
